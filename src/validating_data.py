@@ -12,7 +12,8 @@ class ZoneData(BaseModel):
     x: int
     y: int
     color: str | None = None
-    max_drone: int = Field(default=1, gt=0)
+    max_drones: int = Field(default=1, gt=0)
+    zone_type: Zone_type = "normal"
 
     @field_validator("name")
     @classmethod

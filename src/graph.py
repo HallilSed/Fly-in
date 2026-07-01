@@ -1,0 +1,81 @@
+from src.connection import Connection
+from src.zone import Zone
+from src.exceptions import MapValidationError
+from typing import Dict, List
+
+
+class Graph:
+    """Represent the complete drone map graph"""
+
+    def __init__(self) -> None:
+        """Initialize an empty graph"""
+
+        self.zones: Dict[str, Zone] = {}
+        self.connections: Dict[tuple[str, str], Connection] = {}
+        self.adjacency: Dict[str, List[str]] = {}
+        self.start_zone: str | None = None
+        self.end_zone: str | None = None
+        self.nbr_drones: int = 0
+
+    def add_zone(self, zone: Zone, is_start: bool = False,
+                 is_end: bool = False) -> None:
+        """Add zone to the graph"""
+
+        if zone.name in self.zones:
+            raise MapValidationError(f"Duplicate zone name: {zone.name}")
+
+        if is_start:
+            if self.start_zone in self.zones:
+                raise MapValidationError("Multiple start_hub zones found")
+            self.start_zone = zone.name
+
+        if is_end:
+            if self.end_zone in self.zones:
+                raise MapValidationError("Multiple end_hub zones found")
+            self.end_zone = zone.name
+
+        self.zones[zone.name] = zone
+        self.adjacency[zone.name] = []
+
+    def add_connection(self, connection: Connection) -> None:
+        """Add a bideirectional connection to the graph"""
+
+        if connection.zone_a not in self.zones:
+            raise MapValidationError(
+                f"Unknown zone in connection: {connection.zone_a}")
+
+        if connection.zone_b not in self.zones:
+            raise MapValidationError(
+                f"Unknown zone in connection: {connection.zone_b}"
+            )
+
+        key = connection.key()
+        if key in self.connections:
+            raise MapValidationError(
+                f"Duplicate connection:{connection.zone_a}-{connection.zone_b}"
+            )
+
+        self.connections[key] = connection
+        self.adjacency[connection.zone_a].append(connection.zone_b)
+        self.adjacency[connection.zone_b].append(connection.zone_a)
+
+    def complete_graph_validation(self) -> None:
+        """Validate that graph has all required global data"""
+
+        if self.nbr_drones <= 0:
+            raise MapValidationError(
+                "Number of drones must be a positive integer"
+            )
+        if self.start_zone is None:
+            raise MapValidationError("Missing start_hub")
+        if self.end_zone is None:
+            raise MapValidationError("Missing end_hub")
+
+        if self.zones[self.start_zone].is_blocked():
+            raise MapValidationError(
+                "start_hub cannot be blocked"
+            )
+        if self.zones[self.end_zone].is_blocked():
+            raise MapValidationError(
+                "end_hub cannot be blocked"
+            )
