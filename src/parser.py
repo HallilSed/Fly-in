@@ -75,7 +75,8 @@ class MapParser:
 
         return parsed_value
 
-    def _parse_drones_nbr(self, graph: Graph, line: str, line_nbr: int) -> None:
+    def _parse_drones_nbr(self, graph: Graph, line: str,
+                          line_nbr: int) -> None:
         """Parse number of drones"""
 
         if "[" in line or "]" in line:
@@ -288,20 +289,20 @@ class MapParser:
         try:
             if content.startswith("start_hub:"):
                 zone = self._parse_zone_line(content, metadata, line_nbr)
-                graph.add_zone(zone, is_start=True)
+                graph.add_zone(zone, line_nbr, is_start=True)
                 return
             if content.startswith("end_hub:"):
                 zone = self._parse_zone_line(content, metadata, line_nbr)
-                graph.add_zone(zone, is_end=True)
+                graph.add_zone(zone, line_nbr, is_end=True)
                 return
             if content.startswith("hub:"):
                 zone = self._parse_zone_line(content, metadata, line_nbr)
-                graph.add_zone(zone)
+                graph.add_zone(zone, line_nbr)
                 return
             if content.startswith("connection:"):
                 connection = self._parse_connection_line(content,
-                                                        metadata,
-                                                        line_nbr)
+                                                         metadata,
+                                                         line_nbr)
                 graph.add_connection(connection)
                 return
 

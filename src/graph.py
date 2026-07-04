@@ -16,26 +16,37 @@ class Graph:
         self.start_zone: str | None = None
         self.end_zone: str | None = None
         self.nbr_drones: int = 0
+        self.zone_line_nbrs: Dict[str, int] = {}
 
-    def add_zone(self, zone: Zone, is_start: bool = False,
+    def add_zone(self, zone: Zone, line_nbr: int, is_start: bool = False,
                  is_end: bool = False) -> None:
         """Add zone to the graph"""
 
         if zone.name in self.zones:
-            raise MapValidationError(f"Duplicate zone name: {zone.name}")
+            raise MapValidationError(
+                line_nbr,
+                f"Duplicate zone name: {zone.name}"
+                )
 
         if is_start:
             if self.start_zone in self.zones:
-                raise MapValidationError("Multiple start_hub zones found")
+                raise MapValidationError(
+                    line_nbr,
+                    "Multiple start_hub zones found"
+                    )
             self.start_zone = zone.name
 
         if is_end:
             if self.end_zone in self.zones:
-                raise MapValidationError("Multiple end_hub zones found")
+                raise MapValidationError(
+                    line_nbr,
+                    "Multiple end_hub zones found"
+                    )
             self.end_zone = zone.name
 
         self.zones[zone.name] = zone
         self.adjacency[zone.name] = []
+        self.zone_line_nbrs[zone.name] = line_nbr
 
     def add_connection(self, connection: Connection) -> None:
         """Add a bideirectional connection to the graph"""
@@ -71,11 +82,23 @@ class Graph:
         if self.end_zone is None:
             raise MapValidationError("Missing end_hub")
 
-        if self.zones[self.start_zone].is_blocked():
+        start = self.zones[self.start_zone]
+        end = self.zones[self.end_zone]
+
+        if start.is_blocked:
+            line_nbr = self.zone_line_nbrs.get(start.name)
             raise MapValidationError(
+                line_nbr,
                 "start_hub cannot be blocked"
             )
-        if self.zones[self.end_zone].is_blocked():
+        if end.is_blocked:
+            line_nbr = self.zone_line_nbrs.get(end.name)
             raise MapValidationError(
+                line_nbr,
                 "end_hub cannot be blocked"
             )
+
+    def get_neighbors(self, zone_name: str) -> List[str]:
+        """Return all neighbors of a zone_name"""
+
+        return self.adjacency.get(zone_name, [])
