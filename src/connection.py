@@ -12,7 +12,9 @@ class Connection:
     def key(self) -> tuple[str, str]:
         """Return normalized connection key"""
 
-        return tuple(sorted((self.zone_a, self.zone_b)))
+        if self.zone_a < self.zone_b:
+            return self.zone_a, self.zone_b
+        return self.zone_b, self.zone_a
 
     def other_side(self, zone_name: str) -> str:
         """Return the opposite zone connected to zone_name"""

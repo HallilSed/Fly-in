@@ -1,32 +1,60 @@
 import argparse
-import sys
-from typing import Dict
 
-class MapParser():
-
-    def parse_file(self, file_path: str) -> Dict:
-
-        parsed = argparse.ArgumentParser(description="Fly-in")
-        parsed.add_argument("map", default="maps/easy/03_basic_capacity.txt")
-
-        return parsed.parse_args(file_path)
-
-    def validating_input_map(self) -> None:
-
-        try:
-            
-
+from src.exceptions import ParsingError, PathNotFoundError
+from src.parser import MapParser
+from src.pathfinder import Pathfinder
+from src.renderer import Renderer
+from src.simulation import Simulation
 
 
 def main() -> None:
+    """Test parser, pathfinding, simulation, and rendering."""
 
-    """The entry for the program"""
+    cli = argparse.ArgumentParser(
+        description="Run the drone pathfinding simulation."
+    )
 
-    parse = MapParser()
-    graph = parse.parse_file("maps/easy")
-    parse.validating_input_map()
+    cli.add_argument(
+        "target_file",
+        help="Path to the map file (e.g. maps/easy/01_basic_test.txt)"
+    )
+
+    args = cli.parse_args()
+
+    map_path = args.target_file
+
+    parser = MapParser()
+
+    try:
+        graph = parser.parse_file(map_path)
+
+        pathfinder = Pathfinder(graph)
+
+        shortest_path = pathfinder.find_shortest_path()
+        shortest_cost = pathfinder.calculate_path_cost(shortest_path)
+
+        shortest_paths = pathfinder.find_shortest_paths(max_paths=50)
+
+        candidate_paths = pathfinder.find_candidate_paths(
+            max_paths=100,
+            max_extra_cost=3,
+        )
+
+        simulation = Simulation(graph, candidate_paths)
+        output = simulation.run()
+
+        renderer = Renderer(graph, use_color=True)
+
+    except (ParsingError, PathNotFoundError, RuntimeError, ValueError) as error:
+        print(f"Failed: {error}")
+        return
+
+    print("\nRendered simulation:")
+    renderer.print_simulation(output)
+
+    print("\nRendered summary:")
+    renderer.print_summary(output)
 
 
 if __name__ == "__main__":
     main()
-    sys.exit(1)
