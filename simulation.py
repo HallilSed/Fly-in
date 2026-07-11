@@ -132,7 +132,6 @@ class Simulation:
             next_zone = drone.path[next_index]
             next_zone_obj = self.graph.zones[next_zone]
 
-            # Verify link capacities
             conn_key = tuple(sorted([current_zone, next_zone]))
             current_conn_usage = connection_usage.get(conn_key, 0)
             max_link_cap = 1
@@ -167,7 +166,6 @@ class Simulation:
 
                 if next_zone == self.graph.end_zone:
                     drone.delivered = True
-
         return moves
 
     def all_delivered(self) -> bool:

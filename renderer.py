@@ -52,7 +52,6 @@ class Renderer:
                 drone_id, destination = part.split("-", 1)
                 drone_str = self._colorize(drone_id, "bold")
 
-                # Handle tracking inside multi-turn Restricted Connections
                 if "-" in destination:
                     src, dest = destination.split("-", 1)
                     arrow = self._colorize("-", "orange")
@@ -60,7 +59,9 @@ class Renderer:
                 else:
                     if destination == self.graph.end_zone:
                         dest_str = self._colorize(destination, "green")
-                    elif self.graph.zones.get(destination) and self.graph.zones[destination].zone_type == "restricted":
+                    elif ((self.graph.zones.get(destination)
+                          and self.graph.zones[destination].zone_type)
+                            == "restricted"):
                         dest_str = self._colorize(destination, "orange")
                     else:
                         dest_str = self._colorize(destination, "cyan")
@@ -73,4 +74,5 @@ class Renderer:
 
     def print_summary(self, output: list[str]) -> None:
         """Print total turn metrics footprint."""
-        print(f"\n{self._colorize('Total turns:', 'bold')} {self._colorize(str(len(output)), 'green')}\n")
+        print(f"\n{self._colorize('Total turns:', 'bold')}", end=" ")
+        print(f"{self._colorize(str(len(output)), 'green')}\n")
