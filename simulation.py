@@ -144,22 +144,34 @@ class Simulation:
             if current_conn_usage >= max_link_cap:
                 continue
 
+            z_type = getattr(
+                next_zone_obj.zone_type, "value", str(next_zone_obj.zone_type))
+
             arrival_turn = self.current_turn + (
-                2 if next_zone_obj.zone_type == "restricted" else 1)
+                2 if z_type == "restricted" else 1)
             future_occupancy = self.get_occupancy_at_turn(arrival_turn)
 
             if next_zone != self.graph.end_zone:
                 if future_occupancy[next_zone] >= next_zone_obj.max_drones:
                     continue
+                if z_type == "restricted":
+                    interim_occ = self.get_occupancy_at_turn(
+                        self.current_turn + 1)
+                    if interim_occ[next_zone] >= next_zone_obj.max_drones:
+                        continue
 
             connection_usage[conn_key] = current_conn_usage + 1
 
-            if next_zone_obj.zone_type == "restricted":
+            if z_type == "restricted":
                 drone.in_transit = True
                 drone.remaining_turns = 1
                 drone.target_index = next_index
                 drone.connection_name = f"{current_zone}-{next_zone}"
+
+                self.get_occupancy_at_turn(
+                    self.current_turn + 1)[next_zone] += 1
                 future_occupancy[next_zone] += 1
+
                 moves.append(f"{drone.label}-{drone.connection_name}")
             else:
                 drone.path_index = next_index

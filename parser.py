@@ -110,43 +110,32 @@ class MapParser:
         if not has_open and not has_close:
             return line.strip(), {}
 
-        if has_open and has_close:
-            opened_idx = line.rfind("[")
-            closed_idx = line.rfind("]")
+        if line.count("[") != 1 or line.count("]") != 1:
+            raise ParsingError(
+                line_nbr, "metadata must contain exactly one '[' and ']'")
+        opened_idx = line.index("[")
+        closed_idx = line.index("]")
 
-            bracket_content = line[opened_idx + 1: closed_idx]
+        if closed_idx < opened_idx:
+            raise ParsingError(
+                line_nbr,
+                "metadata closing bracket appears before opening bracket"
+            )
+        trailing = line[closed_idx + 1:].strip()
+        if trailing:
+            raise ParsingError(
+                line_nbr, "unexpected content after metadata block"
+            )
+        content = line[:opened_idx].strip()
+        metadata_text = line[opened_idx + 1: closed_idx].strip()
 
-            if "=" in bracket_content:
-                if closed_idx < opened_idx:
-                    raise ParsingError(
-                        line_nbr,
-                        "metadata ']' bracket appears before '[' bracket"
-                    )
+        if not content:
+            raise ParsingError(
+                line_nbr, "missing content before metadata"
+            )
+        metadata = self._parse_metadata(metadata_text, line_nbr)
 
-                trailing = line[closed_idx + 1:].strip()
-                if trailing:
-                    raise ParsingError(
-                        line_nbr, "unexpected content after metadata block"
-                    )
-
-                content = line[:opened_idx].strip()
-                metadata_text = bracket_content.strip()
-
-                if not content:
-                    raise ParsingError(
-                        line_nbr, "missing content before metadata"
-                    )
-
-                metadata = self._parse_metadata(metadata_text, line_nbr)
-                return content, metadata
-
-        if line.count("[") != line.count("]"):
-            if "=" in line and ("[" in line or "]" in line):
-                raise ParsingError(
-                    line_nbr, "metadata must contain exactly one '[' and ']'"
-                )
-
-        return line.strip(), {}
+        return content, metadata
 
     def _parse_metadata(self, metadata_text: str,
                         line_nbr: int) -> Dict[str, str]:

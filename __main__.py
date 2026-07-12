@@ -36,7 +36,7 @@ def main() -> None:
 
         candidate_paths = pathfinder.find_candidate_paths(
             max_paths=100,
-            max_extra_cost=3,
+            max_extra_cost=30,
         )
 
         simulation = Simulation(graph, candidate_paths)
