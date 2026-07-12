@@ -1,20 +1,25 @@
 from pydantic import BaseModel, Field, ConfigDict, model_validator, \
     field_validator
-from typing import Literal, TypeAlias
+from enum import Enum
 
-Zone_type: TypeAlias = Literal["normal", "blocked", "restricted", "priority"]
+
+class ZoneType(Enum):
+    NORMAL = "normal"
+    BLOCKED = "blocked"
+    RESTRICTED = "restricted"
+    PRIORITY = "priority"
 
 
 class ZoneData(BaseModel):
     """Validated data for a zone/hub"""
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    name: str
+    name: str = Field(..., pattern=r"^[^-]+$")
     x: int
     y: int
     color: str | None = None
     max_drones: int = Field(default=1, gt=0)
-    zone_type: Zone_type = "normal"
+    zone_type: ZoneType
 
     @field_validator("name")
     @classmethod

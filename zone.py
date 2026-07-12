@@ -1,8 +1,5 @@
 from dataclasses import dataclass
-from typing import Literal
-
-
-ZoneType = Literal["normal", "blocked", "restricted", "priority"]
+from validating_data import ZoneType
 
 
 @dataclass
@@ -20,7 +17,7 @@ class Zone:
     def movement_cost(self) -> int:
         """return movement cost to enter this zone"""
 
-        if self.zone_type == "restricted":
+        if self.zone_type == ZoneType.RESTRICTED:
             return 2
         return 1
 
@@ -28,4 +25,4 @@ class Zone:
     def is_blocked(self) -> bool:
         """Return True is this zone is blocked"""
 
-        return self.zone_type == "blocked"
+        return self.zone_type == ZoneType.BLOCKED

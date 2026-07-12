@@ -73,7 +73,8 @@ class Pathfinder:
                     zone_penalties[z] = zone_penalties.get(z, 0) + 15
 
                 if i < len(path) - 1:
-                    conn_key = tuple(sorted([path[i], path[i + 1]]))
+                    node_a, node_b = sorted([path[i], path[i + 1]])
+                    conn_key: tuple[str, str] = (node_a, node_b)
                     tmp = connection_penalties.get(conn_key, 0) + 20
                     connection_penalties[conn_key] = tmp
 
@@ -114,7 +115,8 @@ class Pathfinder:
                 base_move_cost = neighbor_obj.movement_cost
 
                 z_penalty = zone_penalties.get(neighbor, 0)
-                conn_key = tuple(sorted([current_zone, neighbor]))
+                node_zone, neighbor_zone = sorted([current_zone, neighbor])
+                conn_key: tuple[str, str] = (node_zone, neighbor_zone)
                 c_penalty = connection_penalties.get(conn_key, 0)
 
                 total_edge_weight = base_move_cost + z_penalty + c_penalty
@@ -129,7 +131,7 @@ class Pathfinder:
             return None, inf
 
         path = []
-        curr = end
+        curr: str | None = end
         while curr is not None:
             path.append(curr)
             curr = previous[curr]

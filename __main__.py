@@ -1,5 +1,4 @@
 import argparse
-
 from exceptions import ParsingError, PathNotFoundError
 from parser import MapParser
 from pathfinder import Pathfinder

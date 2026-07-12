@@ -2,9 +2,11 @@ from connection import Connection
 from validating_data import ZoneData, ConnectionData
 from zone import Zone
 from graph import Graph
-from typing import Dict, Any
+from typing import Dict
 from exceptions import ParsingError, MapValidationError
 from pydantic import ValidationError
+from pydantic_core import ErrorDetails
+from validating_data import ZoneType
 
 
 class MapParser:
@@ -13,7 +15,7 @@ class MapParser:
     zone_metadata_keys = {"zone", "color", "max_drones"}
     connection_metadata_keys = {"max_link_capacity"}
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.seen_content_line = False
 
     def parse_file(self, file_path: str) -> Graph:
@@ -36,7 +38,7 @@ class MapParser:
                             )
                         self.seen_content_line = True
                     self._parse_line(graph, line, line_number)
-            graph.complete_graph_validation()
+            graph.complete_graph_validation(line_number)
         except OSError as error:
             raise ParsingError(0, f"cannot read file: {error}") from error
         except MapValidationError as error:
@@ -49,7 +51,7 @@ class MapParser:
 
         return line.split('#', 1)[0].strip()
 
-    def _parse_int(self, raw_val, line_nbr, field) -> int:
+    def _parse_int(self, raw_val: str, line_nbr: int, field: str) -> int:
         """parse string as an integer"""
 
         try:
@@ -108,32 +110,43 @@ class MapParser:
         if not has_open and not has_close:
             return line.strip(), {}
 
-        if line.count("[") != 1 or line.count("]") != 1:
-            raise ParsingError(
-                line_nbr, "metadata must contain exactly one '[' and ']'")
-        opened_idx = line.index("[")
-        closed_idx = line.index("]")
+        if has_open and has_close:
+            opened_idx = line.rfind("[")
+            closed_idx = line.rfind("]")
 
-        if closed_idx < opened_idx:
-            raise ParsingError(
-                line_nbr,
-                "metadata closing bracket appears before opening bracket"
-            )
-        trailing = line[closed_idx + 1:].strip()
-        if trailing:
-            raise ParsingError(
-                line_nbr, "unexpected content after metadata block"
-            )
-        content = line[:opened_idx].strip()
-        metadata_text = line[opened_idx + 1: closed_idx].strip()
+            bracket_content = line[opened_idx + 1: closed_idx]
 
-        if not content:
-            raise ParsingError(
-                line_nbr, "missing content before metadata"
-            )
-        metadata = self._parse_metadata(metadata_text, line_nbr)
+            if "=" in bracket_content:
+                if closed_idx < opened_idx:
+                    raise ParsingError(
+                        line_nbr,
+                        "metadata ']' bracket appears before '[' bracket"
+                    )
 
-        return content, metadata
+                trailing = line[closed_idx + 1:].strip()
+                if trailing:
+                    raise ParsingError(
+                        line_nbr, "unexpected content after metadata block"
+                    )
+
+                content = line[:opened_idx].strip()
+                metadata_text = bracket_content.strip()
+
+                if not content:
+                    raise ParsingError(
+                        line_nbr, "missing content before metadata"
+                    )
+
+                metadata = self._parse_metadata(metadata_text, line_nbr)
+                return content, metadata
+
+        if line.count("[") != line.count("]"):
+            if "=" in line and ("[" in line or "]" in line):
+                raise ParsingError(
+                    line_nbr, "metadata must contain exactly one '[' and ']'"
+                )
+
+        return line.strip(), {}
 
     def _parse_metadata(self, metadata_text: str,
                         line_nbr: int) -> Dict[str, str]:
@@ -189,7 +202,16 @@ class MapParser:
         x = self._parse_int(raw_x, line_nbr, "x coordinate")
         y = self._parse_int(raw_y, line_nbr, "y coordinate")
 
-        zone_type = metadata.get("zone", "normal")
+        raw_zone_type = metadata.get("zone", "normal")
+
+        try:
+            zone_type = ZoneType(raw_zone_type)
+        except ValueError:
+            raise ParsingError(
+                line_nbr,
+                f"invalid zone type '{raw_zone_type}'. "
+                "Expected one of: normal, blocked, restricted, priority",
+            )
         color = metadata.get("color")
         max_drones = 1
 
@@ -272,7 +294,7 @@ class MapParser:
     def _format_pydantic_error(self, error: ValidationError) -> str:
         """Convert a pydantic error into a short readable message"""
 
-        first_error: dict[str, Any] = error.errors()[0]
+        first_error: ErrorDetails = error.errors()[0]
         location = ".".join(str(part) for part in first_error["loc"])
         message = str(first_error["msg"])
 

@@ -108,6 +108,7 @@ class Simulation:
             if drone.in_transit:
                 drone.remaining_turns -= 1
                 if drone.remaining_turns <= 0:
+                    assert drone.target_index is not None
                     target_zone = drone.path[drone.target_index]
                     drone.path_index = drone.target_index
                     drone.in_transit = False
@@ -132,7 +133,8 @@ class Simulation:
             next_zone = drone.path[next_index]
             next_zone_obj = self.graph.zones[next_zone]
 
-            conn_key = tuple(sorted([current_zone, next_zone]))
+            curr_z, n_zone = sorted([current_zone, next_zone])
+            conn_key: tuple[str, str] = (curr_z, n_zone)
             current_conn_usage = connection_usage.get(conn_key, 0)
             max_link_cap = 1
             if conn_key in self.graph.connections:

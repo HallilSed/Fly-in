@@ -89,17 +89,18 @@ class Graph:
         self.adjacency[connection.zone_a].append(connection.zone_b)
         self.adjacency[connection.zone_b].append(connection.zone_a)
 
-    def complete_graph_validation(self) -> None:
+    def complete_graph_validation(self, line_nuber: int) -> None:
         """Validate that graph has all required global data"""
 
         if self.nbr_drones <= 0:
             raise MapValidationError(
+                line_nuber,
                 "Number of drones must be a positive integer"
             )
         if self.start_zone is None:
-            raise MapValidationError("Missing 'start_hub'")
+            raise MapValidationError(line_nuber, "Missing 'start_hub'")
         if self.end_zone is None:
-            raise MapValidationError("Missing 'end_hub'")
+            raise MapValidationError(line_nuber, "Missing 'end_hub'")
 
         start = self.zones[self.start_zone]
         end = self.zones[self.end_zone]

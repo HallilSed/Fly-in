@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Optional
 
 
 @dataclass
@@ -11,7 +12,7 @@ class Drone:
     path_index: int = 0
     delivered: bool = False
     in_transit: bool = False
-    target_index: int | None = None
+    target_index: Optional[int] = None
     remaining_turns: int = 0
     connection_name: str | None = None
 
