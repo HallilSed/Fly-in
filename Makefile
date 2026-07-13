@@ -1,5 +1,5 @@
 PYTHON_CMD = python
-ARGS ?=
+ARGS ?= maps/easy/01_linear_path.txt
 
 install:
 	uv sync
@@ -9,7 +9,7 @@ run:
 	uv run $(PYTHON_CMD) __main__.py $(ARGS)
 
 debug:
-	uv run $(PYTHON_CMD) -m pdg -m .
+	uv run $(PYTHON_CMD) -m pdb __main__.py $(ARGS)
 
 lint:
 	uv run flake8 .
