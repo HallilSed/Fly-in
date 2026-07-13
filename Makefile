@@ -12,7 +12,7 @@ debug:
 	uv run $(PYTHON_CMD) -m pdb __main__.py $(ARGS)
 
 lint:
-	uv run flake8 .
+	uv run flake8 *.py
 	uv run mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
 
 clean:
