@@ -25,6 +25,7 @@ class MapParser:
             self.seen_content_line = False
             with open(file_path, "r", encoding='utf-8') as file:
                 graph = Graph()
+                line_number = 0
                 for line_number, raw_line in enumerate(file, start=1):
                     line = self._remove_comments(raw_line)
 
@@ -38,6 +39,9 @@ class MapParser:
                             )
                         self.seen_content_line = True
                     self._parse_line(graph, line, line_number)
+            if line_number == 0:
+                raise ParsingError(0, "file is empty")
+
             graph.complete_graph_validation(line_number)
         except OSError as error:
             raise ParsingError(0, f"cannot read file: {error}") from error
