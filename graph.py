@@ -48,22 +48,6 @@ class Graph:
         self.adjacency[zone.name] = []
         self.zone_line_nbrs[zone.name] = line_nbr
 
-    # def get_connection(self, zone_a: str, zone_b: str) -> Connection:
-    #     """Return the connection between two zones"""
-
-    #     key = self.key_connection(zone_a, zone_b)
-
-    #     if not key:
-    #         raise KeyError(f"no connection between {zone_a} and {zone_b}")
-    #     return self.connections[key]
-
-    # def key_connection(self, zone_a: str, zone_b: str) -> tuple[str, str]:
-    #     """Return normalized key for a biddirectional connection"""
-
-    #     if zone_a < zone_b:
-    #         return zone_a, zone_b
-    #     return zone_b, zone_a
-
     def add_connection(self, line_nbr: int, connection: Connection) -> None:
         """Add a bideirectional connection to the graph"""
 

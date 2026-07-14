@@ -14,6 +14,7 @@ class MapParser:
 
     zone_metadata_keys = {"zone", "color", "max_drones"}
     connection_metadata_keys = {"max_link_capacity"}
+    valid_colors = {"yellow", "green", "blue", "red", "cyan", "orange", "purple", "rainbow"}
 
     def __init__(self) -> None:
         self.seen_content_line = False
@@ -207,6 +208,13 @@ class MapParser:
             )
         color = metadata.get("color")
         max_drones = 1
+
+        if color and color not in self.valid_colors:
+            raise ParsingError(
+                line_nbr,
+                f"invalid color '{color}'. "
+                f"Expected one of: {', '.join(sorted(self.valid_colors))}"
+            )
 
         if "max_drones" in metadata:
             max_drones = self._parse_positive_int(
