@@ -29,11 +29,6 @@ def main() -> None:
 
         pathfinder = Pathfinder(graph)
 
-        # shortest_path = pathfinder.find_shortest_path()
-        # shortest_cost = pathfinder.calculate_path_cost(shortest_path)
-
-        # shortest_paths = pathfinder.find_shortest_path()
-
         candidate_paths = pathfinder.find_candidate_paths(
             max_paths=100,
             max_extra_cost=30,

@@ -14,7 +14,11 @@ class MapParser:
 
     zone_metadata_keys = {"zone", "color", "max_drones"}
     connection_metadata_keys = {"max_link_capacity"}
-    valid_colors = {"yellow", "green", "blue", "red", "cyan", "orange", "purple", "rainbow"}
+    valid_colors = {
+        "black", "red", "green", "yellow", "blue", "purple", "cyan",
+        "orange", "brown", "gold", "maroon", "darkred",
+        "violet", "crimson", "rainbow",
+        }
 
     def __init__(self) -> None:
         self.seen_content_line = False

@@ -6,14 +6,24 @@ class Renderer:
     simulation stream."""
 
     colors = {
-        "yellow": "\033[33m",
+        "black": "\033[30m",
+        "red": "\033[31m",
         "green": "\033[32m",
+        "yellow": "\033[33m",
+        "blue": "\033[34m",
+        "purple": "\033[35m",
         "cyan": "\033[36m",
         "orange": "\033[38;5;208m",
-        "purple": "\033[35m",
+        "brown": "\033[38;5;94m",
+        "gold": "\033[38;5;220m",
+        "maroon": "\033[38;5;88m",
+        "darkred": "\033[38;5;124m",
+        "violet": "\033[38;5;177m",
+        "crimson": "\033[38;5;197m",
+        "rainbow": "\033[38;5;51m",
         "bold": "\033[1m",
         "reset": "\033[0m",
-    }
+        }
 
     def __init__(self, graph: Graph, use_color: bool = True) -> None:
         """Initialize the stream renderer module."""
@@ -22,7 +32,24 @@ class Renderer:
 
     def _colorize(self, text: str, color_key: str) -> str:
         """Apply terminal color formatting to text blocks securely."""
-        if not self.use_color or color_key not in self.colors:
+        if not self.use_color:
+            return text
+
+        if color_key == "rainbow":
+            rainbow_codes = [
+                "\033[31m",
+                "\033[38;5;208m",
+                "\033[33m",
+                "\033[32m",
+                "\033[34m",
+                "\033[35m",
+            ]
+            return "".join(
+                f"{rainbow_codes[i % len(rainbow_codes)]}{char}"
+                for i, char in enumerate(text)
+            ) + self.colors["reset"]
+
+        if color_key not in self.colors:
             return text
         return f"{self.colors[color_key]}{text}{self.colors['reset']}"
 
@@ -57,14 +84,19 @@ class Renderer:
                     arrow = self._colorize("-", "orange")
                     dest_str = f"{src}{arrow}{self._colorize(dest, 'orange')}"
                 else:
+                    zone_obj = self.graph.zones.get(destination)
+                    zone_color = zone_obj.color if zone_obj else None
+
                     if destination == self.graph.end_zone:
-                        dest_str = self._colorize(destination, "green")
-                    elif ((self.graph.zones.get(destination)
-                          and self.graph.zones[destination].zone_type)
-                            == "restricted"):
-                        dest_str = self._colorize(destination, "orange")
+                        color_key = zone_color if zone_color else "rainbow"
+                    elif zone_color:
+                        color_key = zone_color
+                    elif zone_obj and zone_obj.zone_type == "restricted":
+                        color_key = "orange"
                     else:
-                        dest_str = self._colorize(destination, "cyan")
+                        color_key = "cyan"
+
+                    dest_str = self._colorize(destination, color_key)
 
                 formatted_moves.append(f"{drone_str}-{dest_str}")
 

@@ -32,7 +32,10 @@ class Renderer:
         for index, path in enumerate(paths, start=1):
             print(f"  Path {index:02d}: {' -> '.join(path)}")
 
-    def print_simulation(self, output: list[str], capacity_info: dict | None = None, graph = None) -> None:
+    def print_simulation(self,
+                         output: list[str],
+                         capacity_info: dict | None = None,
+                         graph = None) -> None:
         """Print the simulation engine output using clean inline turn
         deltas."""
         print(f"\n{self._colorize('Simulation:', 'bold')}")
@@ -71,7 +74,7 @@ class Renderer:
             turn_prefix = self._colorize(f"Turn {turn:02d}:", "yellow")
             moves_payload = " | ".join(formatted_moves)
             print(f"{turn_prefix} {moves_payload}")
-            
+
             # Print capacity info if provided
             if capacity_info and turn in capacity_info:
                 occupancy = capacity_info[turn]
