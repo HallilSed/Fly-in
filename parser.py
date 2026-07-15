@@ -207,28 +207,27 @@ class MapParser:
             text, or lack structural content.
         """
 
-        has_open = "[" in line
-        has_close = "]" in line
-
-        if not has_open and not has_close:
+        if "]" not in line:
             return line.strip(), {}
 
-        if line.count("[") != 1 or line.count("]") != 1:
-            raise ParsingError(
-                line_nbr, "metadata must contain exactly one '[' and ']'")
-        opened_idx = line.index("[")
-        closed_idx = line.index("]")
+        opened_idx = line.rfind("[")
+        closed_idx = line.rfind("]")
+
+        if opened_idx == -1 or closed_idx == -1:
+            return line.strip(), {}
 
         if closed_idx < opened_idx:
             raise ParsingError(
                 line_nbr,
                 "metadata closing bracket appears before opening bracket"
             )
+
         trailing = line[closed_idx + 1:].strip()
         if trailing:
             raise ParsingError(
                 line_nbr, "unexpected content after metadata block"
             )
+
         content = line[:opened_idx].strip()
         metadata_text = line[opened_idx + 1: closed_idx].strip()
 
