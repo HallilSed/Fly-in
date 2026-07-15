@@ -97,8 +97,9 @@ class Pathfinder:
 
             for i in range(len(path)):
                 z = path[i]
+                p_len = len(z)
                 if z != start and z != end:
-                    zone_penalties[z] = zone_penalties.get(z, 0) + 15
+                    zone_penalties[z] = zone_penalties.get(z, 0) + 0.2 / p_len
 
                 if i < len(path) - 1:
                     node_a, node_b = sorted([path[i], path[i + 1]])
