@@ -48,7 +48,7 @@ class MapParser:
 
         Raises:
             ParsingError: If file access fails, syntax schemas are violated,
-            or graph topology 
+            or graph topology
                 constraints fail verification rules.
         """
 
