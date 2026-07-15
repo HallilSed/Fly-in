@@ -117,10 +117,10 @@ class ConnectionData(BaseModel):
 
         return value
 
-    # @model_validator(mode="after")
-    # def not_self_connected_zone(self) -> "ConnectionData":
-    #     """Validate a zone not connected to itself"""
+    @model_validator(mode="after")
+    def not_self_connected_zone(self) -> "ConnectionData":
+        """Validate a zone not connected to itself"""
 
-    #     if self.zone_a == self.zone_b:
-    #         raise ValueError("Connection cannot link a zone to itself")
-    #     return self
+        if self.zone_a == self.zone_b:
+            raise ValueError("Connection cannot link a zone to itself")
+        return self
