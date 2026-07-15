@@ -2,8 +2,11 @@ from graph import Graph
 
 
 class Renderer:
-    """Render a clean, performance-optimized, colorized terminal
-    simulation stream."""
+    """Terminal graphics utility for simulation output streams.
+
+    Provides clean, colorized ANSI output indicating drone transitions,
+    zone arrivals, and total turn metrics.
+    """
 
     colors = {
         "black": "\033[30m",
@@ -26,12 +29,28 @@ class Renderer:
         }
 
     def __init__(self, graph: Graph, use_color: bool = True) -> None:
-        """Initialize the stream renderer module."""
+        """Initialize the stream rendering utility.
+
+        Args:
+            graph (Graph): The underlying graph model for dynamic color
+            resolution.
+            use_color (bool): If False, suppresses ANSI color formatting
+            escapes.
+        """
         self.graph = graph
         self.use_color = use_color
 
     def _colorize(self, text: str, color_key: str) -> str:
-        """Apply terminal color formatting to text blocks securely."""
+        """Apply terminal color sequences securely if enabled.
+
+        Args:
+            text (str): The string content to format.
+            color_key (str): The targeted key in the ANSI colors table.
+
+        Returns:
+            str: The color-wrapped text, or the raw text if colors are
+            disabled.
+        """
         if not self.use_color:
             return text
 
@@ -53,15 +72,23 @@ class Renderer:
             return text
         return f"{self.colors[color_key]}{text}{self.colors['reset']}"
 
-    def print_paths(self, paths: list[list[str]]) -> None:
-        """Print raw candidate route tracks."""
-        print(f"\n{self._colorize('Candidate Pathways:', 'bold')}")
-        for index, path in enumerate(paths, start=1):
-            print(f"  Path {index:02d}: {' -> '.join(path)}")
+    # def print_paths(self, paths: list[list[str]]) -> None:
+    #     """Print raw candidate route tracks."""
+    #     print(f"\n{self._colorize('Candidate Pathways:', 'bold')}")
+    #     for index, path in enumerate(paths, start=1):
+    #         print(f"  Path {index:02d}: {' -> '.join(path)}")
 
     def print_simulation(self, output: list[str]) -> None:
-        """Print the simulation engine output using clean inline turn
-        deltas."""
+        """Print simulation turn deltas inline with dynamic zone and transit
+        coloring.
+
+        Decodes raw simulator moves and highlights zones dynamically according
+        to their configuration file attributes.
+
+        Args:
+            output (list[str]): The collected turn-by-turn move outputs from
+            the simulation.
+        """
         print(f"\n{self._colorize('Simulation:', 'bold')}")
 
         for turn, line in enumerate(output, start=1):
@@ -105,6 +132,13 @@ class Renderer:
             print(f"{turn_prefix} {moves_payload}")
 
     def print_summary(self, output: list[str]) -> None:
-        """Print total turn metrics footprint."""
+        """Print the final run metrics footprint.
+
+        Displays the total steps taken by the drones in a clean formatted
+        block.
+
+        Args:
+            output (list[str]): The list of completed turn logs.
+        """
         print(f"\n{self._colorize('Total turns:', 'bold')}", end=" ")
         print(f"{self._colorize(str(len(output)), 'green')}\n")

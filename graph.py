@@ -5,10 +5,17 @@ from typing import Dict, List
 
 
 class Graph:
-    """Represent the complete drone map graph"""
+    """Represents the complete spatial drone map graph layout.
+
+    Manages spatial nodes (zones), bidirectional edges (connections),
+    adjacency lists, and validates global configuration parameters like
+    starting hubs, target endpoints,
+    and drone counts[cite: 16].
+    """
 
     def __init__(self) -> None:
-        """Initialize an empty graph"""
+        """Initialize an empty graph infrastructure with structural
+        storage collections."""
 
         self.zones: Dict[str, Zone] = {}
         self.connections: Dict[tuple[str, str], Connection] = {}
@@ -20,7 +27,25 @@ class Graph:
 
     def add_zone(self, zone: Zone, line_nbr: int, is_start: bool = False,
                  is_end: bool = False) -> None:
-        """Add zone to the graph"""
+        """Register a validated spatial zone node into the network topology
+        tracker[cite: 16].
+
+        Updates tracking inventories, sets role properties (start or end hubs),
+        and initial adjacency lists while preventing name duplicates[cite: 16].
+
+        Args:
+            zone (Zone): The prepared spatial node entity data object.
+            line_nbr (int): The source file row index footprint for error
+            handling.
+            is_start (bool): If True, designates this node as the global
+            flight start point.
+            is_end (bool): If True, designates this node as the global
+            flight target endpoint.
+
+        Raises:
+            MapValidationError: If a zone name is duplicated or if multiple
+            starting/ending hubs are declared across the network[cite: 16].
+        """
 
         if zone.name in self.zones:
             raise MapValidationError(
@@ -49,7 +74,23 @@ class Graph:
         self.zone_line_nbrs[zone.name] = line_nbr
 
     def add_connection(self, line_nbr: int, connection: Connection) -> None:
-        """Add a bideirectional connection to the graph"""
+        """Map a bidirectional edge route corridor between two existing graph
+        node zones.
+
+        Ensures linked references exist in the topology and appends the edge
+        identities to reciprocal adjacency lookups[cite: 16].
+
+        Args:
+            line_nbr (int): The active map file track row pointer index for
+            context error tracing.
+            connection (Connection): The parsed bidirectional link instance
+            containing path terminals[cite: 16].
+
+        Raises:
+            MapValidationError: If either connection node is unrecognized,
+            or if a duplicate connection corridor profile has already been
+            registered.
+        """
 
         if connection.zone_a not in self.zones:
             raise MapValidationError(
@@ -74,7 +115,22 @@ class Graph:
         self.adjacency[connection.zone_b].append(connection.zone_a)
 
     def complete_graph_validation(self, line_nuber: int) -> None:
-        """Validate that graph has all required global data"""
+        """Verify the global completeness, structural integrity, and logic
+        constraints of the compiled graph[cite: 16].
+
+        Performs root validation post-parsing to confirm asset presence,
+        minimum operational drone limits, and verifies that terminal
+        operational hubs have not been flagged with blocked status attributes.
+
+        Args:
+            line_nuber (int): The terminal file loop row baseline indicator
+            for context trace messaging.
+
+        Raises:
+            MapValidationError: If drone requirements fall below baseline
+            levels, hubs are absent, or key departure/destination hubs are
+            configured as blocked.
+        """
 
         if self.nbr_drones <= 0:
             raise MapValidationError(
@@ -103,6 +159,16 @@ class Graph:
             )
 
     def get_neighbors(self, zone_name: str) -> List[str]:
-        """Return all neighbors of a zone_name"""
+        """Retrieve all adjacent node targets linked directly to the requested
+        zone.
+
+        Args:
+            zone_name (str): The identifier label name of the origin zone to
+            query.
+
+        Returns:
+            List[str]: A list containing the identifier names of all
+            immediately neighboring zones.
+        """
 
         return self.adjacency.get(zone_name, [])

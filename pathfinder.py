@@ -5,16 +5,31 @@ from graph import Graph
 
 
 class Pathfinder:
-    """Find diverse paths using iterative Dijkstra routing with edge/node
-    penalization."""
+    """A weighted routing engine using iterative, penalized search.
+
+    Discovers multiple diverse, parallel, and collision-minimized routing
+    candidates across the spatial graph network.
+    """
 
     def __init__(self, graph: Graph) -> None:
-        """Initialize the pathfinder."""
+        """Initialize the pathfinder with a target spatial graph.
+
+        Args:
+            graph (Graph): The validated graph of zones and connections.
+        """
         self.graph = graph
 
     def find_shortest_path(self) -> list[str]:
-        """Find the absolute optimal base shortest path using standard
-        Dijkstra."""
+        """Find the single absolute shortest path from start to end hub.
+
+        Uses unpenalized Dijkstra's algorithm.
+
+        Returns:
+            list[str]: An ordered list of zone names representing the path.
+
+        Raises:
+            PathNotFoundError: If start/end hubs are missing or unreachable.
+        """
         start = self.graph.start_zone
         end = self.graph.end_zone
         if start is None or end is None:
@@ -33,12 +48,25 @@ class Pathfinder:
         max_paths: int = 100,
         max_extra_cost: int = 8,
     ) -> list[list[str]]:
-        """Find a highly diverse set of paths by running multiple Dijkstra
-        passes,
+        """Extract a diverse set of alternative paths using edge/node
+        penalization.
 
-        penalizing visited nodes/connections after each successful pass
-        to prevent consecutive paths from squeezing through the same
-        bottleneck.
+        Repeatedly runs Dijkstra's algorithm, dynamically taxing traversed
+        nodes and connections in each pass to discover wide parallel
+        bypasses and detour routes.
+
+        Args:
+            max_paths (int): The maximum number of alternate routing passes
+            to run.
+            max_extra_cost (int): The maximum permissible extra turn cost over
+            the base
+            shortest path. Bypasses longer than this are discarded.
+
+        Returns:
+            list[list[str]]: A list of unique candidate paths.
+
+        Raises:
+            PathNotFoundError: If no viable routes can be generated.
         """
         start = self.graph.start_zone
         end = self.graph.end_zone
@@ -91,7 +119,24 @@ class Pathfinder:
         zone_penalties: dict[str, int],
         connection_penalties: dict[tuple[str, str], int],
     ) -> tuple[list[str] | None, float]:
-        """Core Dijkstra routing engine with built-in penalty evaluation."""
+        """Execute a single-source Dijkstra search utilizing external penalty
+        layers.
+
+        Integrates physical zone weight, connection constraints, and
+        search-pass penalties to compute the temporary cheapest path.
+
+        Args:
+            start (str): The starting zone name.
+            end (str): The target destination zone name.
+            zone_penalties (dict[str, int]): Dynamic node congestion weights.
+            connection_penalties (dict[tuple[str, str], int]):
+            Dynamic edge weights.
+
+        Returns:
+            tuple[list[str] | None, float]: A tuple containing:
+                - The optimal path list (or None if unreachable).
+                - The total actual traversal cost (excluding penalties).
+        """
         distances: dict[str, float] = {z: inf for z in self.graph.zones}
         previous: dict[str, str | None] = {z: None for z in self.graph.zones}
 
@@ -141,7 +186,16 @@ class Pathfinder:
         return path, actual_cost
 
     def calculate_path_cost(self, path: list[str]) -> int:
-        """Calculate total non-penalized movement cost of a path."""
+        """Calculate the static turn cost of a given path.
+
+        Sums the natural movement costs of entering each zone along the route.
+
+        Args:
+            path (list[str]): List of zone names representing the path.
+
+        Returns:
+            int: Total traversal cost in turns.
+        """
         total = 0
         for zone_name in path[1:]:
             total += self.graph.zones[zone_name].movement_cost

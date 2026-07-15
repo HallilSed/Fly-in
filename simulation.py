@@ -3,11 +3,25 @@ from graph import Graph
 
 
 class Simulation:
-    """Run a drone simulation using one or more paths with time-expanded
-    reservations."""
+    """A space-time multi-agent simulation coordinator.
+
+    Handles dynamic scheduling, path assignment, congestion avoidance, and
+    turn-by-turn coordinate execution of drones across the network.
+    """
 
     def __init__(self, graph: Graph, paths: list[list[str]]) -> None:
-        """Initialize the simulation."""
+        """Initialize the multi-agent simulator with the graph and candidate
+        paths.
+
+        Args:
+            graph (Graph): The spatial zone map containing nodes, connections,
+                and drone limits.
+            paths (list[list[str]]): A list of discovered candidate routing
+            paths, where each path is a list of zone names.
+
+        Raises:
+            ValueError: If the provided paths list is empty.
+        """
         if not paths:
             raise ValueError("simulation requires at least one path")
 
@@ -18,7 +32,16 @@ class Simulation:
         self.current_turn = 1
 
     def create_drones(self) -> list[Drone]:
-        """Create drones and distribute them across alternative entry gates."""
+        """Instantiate and distribute drones across the discovered routing
+        paths.
+
+        Iterates through the required number of drones, uses the path selection
+        heuristic to balance gate and path loads, and instantiates the 'Drone'
+        objects.
+
+        Returns:
+            list[Drone]: The fully populated list of scheduled drones.
+        """
         drones: list[Drone] = []
         path_loads = [0 for _ in self.paths]
         gate_loads: dict[str, int] = {}
@@ -43,8 +66,23 @@ class Simulation:
 
     def choose_path(self, path_loads: list[int],
                     gate_loads: dict[str, int]) -> int:
-        """Choose a path, applying a strict load penalty to entryways to
-        enforce splaying."""
+        """Select the best path index using a bottleneck-conscious load
+        balancer.
+
+        Calculates a path score based on route length, active path assignments,
+        and first-hop gateway congestion to spread drones evenly across
+        parallel routes.
+
+        Args:
+            path_loads (list[int]): The count of drones currently assigned to
+                each path index.
+            gate_loads (dict[str, int]): The current drone load allocated to
+            the immediate first-step hubs.
+
+        Returns:
+            int: The index of the path with the lowest traffic congestion
+            score.
+        """
 
         best_path_id = 0
         best_score = float("inf")
@@ -62,8 +100,19 @@ class Simulation:
         return best_path_id
 
     def get_occupancy_at_turn(self, turn: int) -> dict[str, int]:
-        """Get or initialize the spatial capacity map for a specific
-        turn number."""
+        """Fetch or initialize the spatial zone capacity map for a specific
+        turn.
+
+        Creates an empty spatial occupancy layout mapping all zone names to
+        zero on-the-fly if the turn record does not already exist.
+
+        Args:
+            turn (int): The target future turn number.
+
+        Returns:
+            dict[str, int]: A dictionary mapping zone names to their registered
+                drone counts for that turn.
+        """
 
         if turn not in self.time_expanded_occupancy:
             self.time_expanded_occupancy[turn] = {
@@ -72,7 +121,19 @@ class Simulation:
         return self.time_expanded_occupancy[turn]
 
     def run(self) -> list[str]:
-        """Run the complete multi-turn simulation loop."""
+        """Execute the complete multi-turn simulation loop to completion.
+
+        Coordinates turns sequentially, compiles executed moves, and monitors
+        progress until all drones are delivered.
+
+        Returns:
+            list[str]: A list of space-separated move strings representing
+                the action of each turn.
+
+        Raises:
+            RuntimeError: If the safety turn limit is exceeded,
+            or if the simulation enters a deadlock where no drones can advance.
+        """
         output: list[str] = []
         max_safety_turns = 1000
 
@@ -96,7 +157,17 @@ class Simulation:
         return output
 
     def run_turn(self) -> list[str]:
-        """Execute a single turn using advanced step-pipelining order."""
+        """Process one atomic turn cycle for all active drones in the network.
+
+        Steps through active drones in reverse priority (deepest in path first)
+        to naturally clear downstream lanes. Evaluates link limits,
+        manages mid-transit counts for restricted zones, and registers
+        space-time capacity bookings.
+
+        Returns:
+            list[str]: Formatted movement actions performed during this turn
+                (e.g., ["D1-zoneA", "D2-zoneB-zoneC"]).
+        """
         moves: list[str] = []
 
         active_drones = [d for d in self.drones if not d.delivered]
@@ -183,5 +254,10 @@ class Simulation:
         return moves
 
     def all_delivered(self) -> bool:
-        """Return True if all drones reached the destination end_hub."""
+        """Check if every drone has successfully arrived at the destination
+        zone.
+
+        Returns:
+            bool: True if all simulated drones are delivered, False otherwise.
+        """
         return all(drone.delivered for drone in self.drones)
