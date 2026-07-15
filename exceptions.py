@@ -21,7 +21,19 @@ class MapValidationError(FlyInError):
     """Raise when the parsed map is structurally invalid"""
 
     def __init__(self, line_nbr: int | None, message: str) -> None:
-        """Initize a parsing error"""
+        """Initialize a map context verification structure anomaly
+        exception instance.
+
+        Args:
+            line_nbr (int | None): The file row tracking location marker
+            targeting the error zone.
+            message (str): Explanatory text mapping out the specific
+            validation requirement failure.
+
+        Raises:
+            ParsingError: Automatically wraps and raises a ParsingError
+            translation context layer.
+        """
 
         self.line_nbr = line_nbr
         self.message = message
