@@ -72,6 +72,18 @@ class MapParser:
                     self._parse_line(graph, line, line_number)
             if not self.seen_content_line:
                 raise ParsingError(0, "file is empty")
+            
+            if graph.start_zone and graph.end_zone:
+                start_hub = graph.zones.get(graph.start_zone)
+                end_hub = graph.zones.get(graph.end_zone)
+                
+                if start_hub and end_hub:
+                    if start_hub.x == end_hub.x and start_hub.y == end_hub.y:
+                        raise MapValidationError(
+                            line_number,
+                            (f"both {graph.start_zone} and " + 
+                             f"{graph.end_zone} should have unique coordinates")
+                        )
 
             graph.complete_graph_validation(line_number)
         except OSError as error:
