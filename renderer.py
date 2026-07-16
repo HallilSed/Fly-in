@@ -59,7 +59,8 @@ class Renderer:
         color_code = self._get_dynamic_color(color_key)
         return f"{color_code}{text}{reset_code}"
 
-    def print_simulation(self, output: list[str]) -> None:
+    def print_simulation(self, output: list[str], capacity_info: dict,
+                         graph: Graph) -> None:
         """Print simulation turn deltas inline with dynamic zone and transit
         coloring.
 
@@ -110,7 +111,17 @@ class Renderer:
 
             turn_prefix = self._colorize(f"Turn {turn:02d}:", "yellow")
             moves_payload = " | ".join(formatted_moves)
-            print(f"{turn_prefix} {moves_payload}")                
+            print(f"{turn_prefix} {moves_payload}")
+
+            if capacity_info:
+                cap = []
+                turn_occ = capacity_info.get(turn, {})
+                for zone_name in sorted(graph.zones.keys()):
+                    zone_obj = graph.zones[zone_name]
+                    curr_occ = turn_occ.get(zone_name, 0)
+                    max_cap = zone_obj.max_drones
+                    cap.append(f" {zone_name} : {curr_occ} / {max_cap}")
+                print(f"Capacity : {' | '.join(cap)}")
 
     def print_summary(self, output: list[str]) -> None:
         """Print the final run metrics footprint.

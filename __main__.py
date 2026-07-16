@@ -26,6 +26,10 @@ class SimulationRunner:
             "target_file",
             help="Path to the map file (e.g. maps/easy/01_basic_test.txt)"
         )
+        self.parser.add_argument(
+            "--capacity-info",
+            action="store_true"
+        )
 
     def run(self, args_list: list[str] | None = None) -> None:
         """Execute the core pipeline steps of the simulation.
@@ -61,7 +65,8 @@ class SimulationRunner:
             return
 
         print("\nRendered simulation:")
-        renderer.print_simulation(output)
+        capacity_info = simulation.time_expanded_occupancy if parsed_args.capacity_info else None
+        renderer.print_simulation(output, capacity_info, graph)
 
         print("\nRendered summary:")
         renderer.print_summary(output)
