@@ -34,6 +34,21 @@ The simulation enforces real-time spatial constraints:
 
    make run # default map
    make run ARGS=maps/easy/01_linear_path.txt  # choose the path of the provided maps
+
+3. Example input:
+   ```bash
+   # Easy Level 1: Simple linear path
+   nb_drones: 2
+
+   start_hub: start 0 0 [color=green]
+   hub: waypoint1 1 0 [color=blue]
+   hub: waypoint2 2 0 [color=blue]
+   end_hub: goal 3 0 [color=red]
+
+   connection: start-waypoint1
+   connection: waypoint1-waypoint2
+   connection: waypoint2-goal
+
 3. Example output:
    ```bash
    Rendered simulation:
@@ -61,8 +76,7 @@ Standard pathfinding algorithms (like basic BFS or unweighted Dijkstra) only fin
 To achieve **parallel drone dispatch**, our pathfinder uses an **Iterative Penalized Routing strategy**:
 
 1. **Base Path Discovery:** We run Dijkstra to find the initial shortest path from `start_hub` to `end_hub`.
-2. **Dynamic Cost Penalties:** After a path is selected, we apply synthetic cost penalties to all visited nodes and connections along that path. The node penalty is inversely proportional to its capacity:
-   $$\text{Penalty}(Z) = \frac{\text{Base Penalty}}{\text{max\_drones}(Z)}$$
+2. **Dynamic Cost Penalties:** After a path is selected, we apply synthetic cost penalties to all visited nodes and connections along that path. The node penalty is inversely proportional to its capacity
 3. **Multi-Path Extraction:** We execute up to 100+ subsequent Dijkstra passes over the modified graph. Because previously selected paths become artificially "expensive," Dijkstra naturally discovers alternative parallel routes, bypass loops, and overflow channels.
 
 ---
@@ -98,27 +112,33 @@ In `pathfinder.py`, the `_run_dijkstra` method uses `heapq` to drive the search 
    queue = [(0.0, start_zone)]
 
    while queue:
-       # Extract the cheapest node in O(log N) time
-       current_cost, current_zone = heapq.heappop(queue)
+            current_cost, current_zone = heapq.heappop(queue)
 
-       if current_zone == end_zone:
-           break  # Destination reached!
+            if current_zone == end:
+                break
 
-       # Skip outdated duplicate entries in heap
-       if current_cost > distances[current_zone]:
-           continue
+            if current_cost > distances[current_zone]:
+                continue
 
-       for neighbor in graph.get_neighbors(current_zone):
-           # Calculate weight = zone movement cost + accumulated penalties
-           total_edge_weight = base_move_cost + zone_penalty + conn_penalty
-           next_cost = current_cost + total_edge_weight
+            for neighbor in self.graph.get_neighbors(current_zone):
+                neighbor_obj = self.graph.zones[neighbor]
+                if neighbor_obj.is_blocked:
+                    continue
 
-           if next_cost < distances[neighbor]:
-               distances[neighbor] = next_cost
-               previous[neighbor] = current_zone
-               
-               # Push updated path cost into the min-heap
-               heapq.heappush(queue, (next_cost, neighbor))
+                base_move_cost = neighbor_obj.movement_cost
+
+                z_penalty = zone_penalties.get(neighbor, 0)
+                node_zone, neighbor_zone = sorted([current_zone, neighbor])
+                conn_key: tuple[str, str] = (node_zone, neighbor_zone)
+                c_penalty = connection_penalties.get(conn_key, 0)
+
+                total_edge_weight = base_move_cost + z_penalty + c_penalty
+                next_cost = current_cost + total_edge_weight
+
+                if next_cost < distances[neighbor]:
+                    distances[neighbor] = next_cost
+                    previous[neighbor] = current_zone
+                    heapq.heappush(queue, (next_cost, neighbor))
 
 ### Visual Representation Features
 

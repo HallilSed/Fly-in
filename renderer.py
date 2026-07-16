@@ -110,7 +110,7 @@ class Renderer:
 
             turn_prefix = self._colorize(f"Turn {turn:02d}:", "yellow")
             moves_payload = " | ".join(formatted_moves)
-            print(f"{turn_prefix} {moves_payload}")
+            print(f"{turn_prefix} {moves_payload}")                
 
     def print_summary(self, output: list[str]) -> None:
         """Print the final run metrics footprint.
