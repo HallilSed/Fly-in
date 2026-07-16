@@ -1,4 +1,5 @@
 from graph import Graph
+import colored
 
 
 class Renderer:
@@ -8,75 +9,55 @@ class Renderer:
     zone arrivals, and total turn metrics.
     """
 
-    colors = {
-        "black": "\033[30m",
-        "red": "\033[31m",
-        "green": "\033[32m",
-        "yellow": "\033[33m",
-        "blue": "\033[34m",
-        "purple": "\033[35m",
-        "cyan": "\033[36m",
-        "orange": "\033[38;5;208m",
-        "brown": "\033[38;5;94m",
-        "gold": "\033[38;5;220m",
-        "maroon": "\033[38;5;88m",
-        "darkred": "\033[38;5;124m",
-        "violet": "\033[38;5;177m",
-        "crimson": "\033[38;5;197m",
-        "rainbow": "\033[38;5;51m",
-        "bold": "\033[1m",
-        "reset": "\033[0m",
-        }
-
     def __init__(self, graph: Graph, use_color: bool = True) -> None:
         """Initialize the stream rendering utility.
 
         Args:
             graph (Graph): The underlying graph model for dynamic color
-            resolution.
+                           resolution.
             use_color (bool): If False, suppresses ANSI color formatting
-            escapes.
+                              escapes.
         """
         self.graph = graph
         self.use_color = use_color
 
-    def _colorize(self, text: str, color_key: str) -> str:
-        """Apply terminal color sequences securely if enabled.
-
-        Args:
-            text (str): The string content to format.
-            color_key (str): The targeted key in the ANSI colors table.
-
-        Returns:
-            str: The color-wrapped text, or the raw text if colors are
-            disabled.
+    def _get_dynamic_color(self, color_key: str) -> str:
+        """Dynamic color library resolver using the 'colored' package.
+        
+        Falls back to standard white if the library does not recognize 
+        the color name or throws an exception.
         """
+        try:
+            return colored.fg(color_key)
+        except Exception:
+            try:
+                return colored.fg("white")
+            except Exception:
+                return "\033[37m"
+
+    def _colorize(self, text: str, color_key: str) -> str:
+        """Apply terminal color sequences securely if enabled."""
         if not self.use_color:
             return text
 
+        reset_code = colored.attr("reset")
+
+        if color_key == "bold":
+            return f"{colored.attr('bold')}{text}{reset_code}"
+        if color_key == "reset":
+            return f"{reset_code}{text}"
+
         if color_key == "rainbow":
-            rainbow_codes = [
-                "\033[31m",
-                "\033[38;5;208m",
-                "\033[33m",
-                "\033[32m",
-                "\033[34m",
-                "\033[35m",
-            ]
+            rainbow_colors = ["red", "orange", "yellow", "green", "blue", "purple"]
+            rainbow_codes = [self._get_dynamic_color(c) for c in rainbow_colors]
+            
             return "".join(
                 f"{rainbow_codes[i % len(rainbow_codes)]}{char}"
                 for i, char in enumerate(text)
-            ) + self.colors["reset"]
+            ) + reset_code
 
-        if color_key not in self.colors:
-            return text
-        return f"{self.colors[color_key]}{text}{self.colors['reset']}"
-
-    # def print_paths(self, paths: list[list[str]]) -> None:
-    #     """Print raw candidate route tracks."""
-    #     print(f"\n{self._colorize('Candidate Pathways:', 'bold')}")
-    #     for index, path in enumerate(paths, start=1):
-    #         print(f"  Path {index:02d}: {' -> '.join(path)}")
+        color_code = self._get_dynamic_color(color_key)
+        return f"{color_code}{text}{reset_code}"
 
     def print_simulation(self, output: list[str]) -> None:
         """Print simulation turn deltas inline with dynamic zone and transit
@@ -87,7 +68,7 @@ class Renderer:
 
         Args:
             output (list[str]): The collected turn-by-turn move outputs from
-            the simulation.
+                                the simulation.
         """
         print(f"\n{self._colorize('Simulation:', 'bold')}")
 

@@ -70,7 +70,7 @@ class MapParser:
                             )
                         self.seen_content_line = True
                     self._parse_line(graph, line, line_number)
-            if line_number == 0:
+            if not self.seen_content_line:
                 raise ParsingError(0, "file is empty")
 
             graph.complete_graph_validation(line_number)
@@ -346,12 +346,12 @@ class MapParser:
         color = metadata.get("color")
         max_drones = 1
 
-        if color and color not in self.valid_colors:
-            raise ParsingError(
-                line_nbr,
-                f"invalid color '{color}'. "
-                f"Expected one of: {', '.join(sorted(self.valid_colors))}"
-            )
+        # if color and color not in self.valid_colors:
+        #     raise ParsingError(
+        #         line_nbr,
+        #         f"invalid color '{color}'. "
+        #         f"Expected one of: {', '.join(sorted(self.valid_colors))}"
+        #     )
 
         if "max_drones" in metadata:
             max_drones = self._parse_positive_int(
